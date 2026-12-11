@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --lux-gold: #C6A15B;
+  --lux-gold-dark: #A6823F;
+  --lux-ivory: #FAF7F0;
+  --lux-bg: #FFFFFF;
+  --lux-charcoal: #252525;
+  --lux-beige: #E8DDC9;
+}
+
+@layer base {
+  body {
+    background-color: var(--lux-bg);
+    color: var(--lux-charcoal);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-luxury-serif {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+}
+
+.font-luxury-sans {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.luxury-prose h1,
+.luxury-prose h2,
+.luxury-prose h3 {
+  font-family: var(--font-serif-luxury), Georgia, serif;
+  color: #252525;
+  margin-top: 1.25rem;
+  margin-bottom: 0.65rem;
+  font-weight: 600;
+}
+
+.luxury-prose p {
+  color: #4a4a4a;
+  line-height: 1.8;
+  margin-bottom: 1rem;
+}
+
+.luxury-prose ul,
+.luxury-prose ol {
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+  color: #4a4a4a;
+}
+
+.luxury-prose a {
+  color: #A6823F;
+  text-decoration: underline;
+}

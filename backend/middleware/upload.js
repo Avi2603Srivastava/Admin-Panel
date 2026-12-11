@@ -80,11 +80,59 @@ const imageUpload = multer({
 // GENERAL FILE UPLOAD
 // ======================================================
 
+// OLD IMPLEMENTATION (PRESERVED FOR REFERENCE)
+/*
 const fileUpload = multer({
   storage,
 
   limits: {
     fileSize: 20 * 1024 * 1024, // 20 MB
+  },
+});
+*/
+
+// NEW IMPLEMENTATION
+const ALLOWED_FILE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "image/svg+xml",
+  "video/mp4",
+  "video/webm",
+  "video/ogg",
+  "video/quicktime",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+  "application/zip",
+  "application/x-zip-compressed",
+];
+
+const fileUpload = multer({
+  storage,
+
+  limits: {
+    fileSize: 20 * 1024 * 1024, // 20 MB
+  },
+
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_FILE_TYPES.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(
+        new Error(
+          "Unsupported or unsafe file type. Allowed: images, videos, PDF, Office documents, TXT/CSV, and ZIP."
+        ),
+        false
+      );
+    }
   },
 });
 

@@ -1,9 +1,13 @@
+// OLD IMPLEMENTATION (PRESERVED FOR REFERENCE)
+// router.use(protect);
+
+// NEW IMPLEMENTATION
 const router = require('express').Router();
 const { FbGallery } = require('../models/models');
 const crud = require('../controllers/crudFactory')(FbGallery);
-const { protect } = require('../middleware/auth');
+const { protect, requirePermission } = require('../middleware/auth');
 
-router.use(protect);
+router.use(protect, requirePermission('media'));
 router.get('/',             crud.getAll);
 router.get('/:id',          crud.getOne);
 router.post('/',            crud.create);

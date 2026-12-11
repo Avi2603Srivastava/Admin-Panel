@@ -1,6 +1,12 @@
 const express = require('express');
 const router = express.Router();
+// OLD IMPLEMENTATION (PRESERVED FOR REFERENCE)
+// const { Menu } = require('../models/models');
+// const { protect } = require('../middleware/auth');
+// NEW IMPLEMENTATION
 const { Menu } = require('../models/models');
+const { protect, requirePermission } = require('../middleware/auth');
+const { logActivity } = require('../utils/activityLogger');
 
 // ── Helper: flat list → nested tree (3 levels deep) ──────────────────────────
 function buildTree(items) {
@@ -36,7 +42,8 @@ router.get('/', async (req, res) => {
     const items = await Menu.find().sort({ sequence: 1 });
     return res.json({ success: true, data: buildTree(items) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Menu get tree error:', err.message);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
@@ -46,7 +53,8 @@ router.get('/flat', async (req, res) => {
     const items = await Menu.find().sort({ sequence: 1 });
     return res.json({ success: true, data: items });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Menu get flat error:', err.message);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
@@ -57,12 +65,16 @@ router.get('/:id', async (req, res) => {
     if (!item) return res.status(404).json({ success: false, message: 'Not found' });
     res.json({ success: true, data: item });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Menu getOne error:', err.message);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
 // ── POST /api/menu  → create ──────────────────────────────────────────────────
-router.post('/', async (req, res) => {
+// OLD IMPLEMENTATION (PRESERVED FOR REFERENCE)
+// router.post('/', protect, async (req, res) => {
+// NEW IMPLEMENTATION
+router.post('/', protect, requirePermission('menu'), async (req, res) => {
   try {
     const {
       name,
@@ -100,7 +112,7 @@ router.post('/', async (req, res) => {
         message: "Please Select the Publish Status"
       })
     }
-    
+
     const item = await Menu.create({
       name,
       parent: parent || null,
@@ -110,6 +122,13 @@ router.post('/', async (req, res) => {
       isActive,
       isPublish,
     });
+    await logActivity(req, {
+      title: `Created Menu: ${item.name}`,
+      description: `Sequence: ${item.sequence ?? 0}`,
+      module: 'Menu',
+      action: 'create',
+      targetId: item._id,
+    });
     res.status(201).json({ success: true, data: item });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
@@ -117,10 +136,20 @@ router.post('/', async (req, res) => {
 });
 
 // ── PUT /api/menu/:id  → update ───────────────────────────────────────────────
-router.put('/:id', async (req, res) => {
+// OLD IMPLEMENTATION (PRESERVED FOR REFERENCE)
+// router.put('/:id', protect, async (req, res) => {
+// NEW IMPLEMENTATION
+router.put('/:id', protect, requirePermission('menu'), async (req, res) => {
   try {
     const item = await Menu.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
     if (!item) return res.status(404).json({ success: false, message: 'Not found' });
+    await logActivity(req, {
+      title: `Updated Menu: ${item.name}`,
+      description: `Sequence: ${item.sequence ?? 0}`,
+      module: 'Menu',
+      action: 'update',
+      targetId: item._id,
+    });
     res.json({ success: true, data: item });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
@@ -128,7 +157,10 @@ router.put('/:id', async (req, res) => {
 });
 
 // ── DELETE /api/menu/:id  → delete item + all its descendants ─────────────────
-router.delete('/:id', async (req, res) => {
+// OLD IMPLEMENTATION (PRESERVED FOR REFERENCE)
+// router.delete('/:id', protect, async (req, res) => {
+// NEW IMPLEMENTATION
+router.delete('/:id', protect, requirePermission('menu'), async (req, res) => {
   try {
     const id = req.params.id;
 
@@ -144,10 +176,18 @@ router.delete('/:id', async (req, res) => {
 
     const idsToDelete = await collectDescendants(id);
     await Menu.deleteMany({ _id: { $in: idsToDelete } });
+    await logActivity(req, {
+      title: `Deleted Menu item(s)`,
+      description: `Removed ${idsToDelete.length} menu item(s)`,
+      module: 'Menu',
+      action: 'delete',
+      targetId: id,
+    });
 
     res.json({ success: true, message: `Deleted ${idsToDelete.length} item(s)` });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('Menu delete error:', err.message);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
